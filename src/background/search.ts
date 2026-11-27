@@ -1,4 +1,4 @@
-import { normalize, score } from '../shared/fuzzy';
+import { normalize, score, scoreEither } from '../shared/fuzzy';
 import { SCOPES, type QueryResponse, type Result, type ResultKind, type ScopeKey } from '../shared/messages';
 import { sourceListed, sourceOn, type Settings } from '../shared/settings';
 import { findBang, type BangMatch } from './bangs';
@@ -28,6 +28,8 @@ interface Bookmark {
   d: string;
 }
 
+const BOOKMARKLET = /^javascript:/i;
+
 let bookmarkCache: Bookmark[] | null = null;
 const dropBookmarks = () => {
   bookmarkCache = null;
@@ -43,7 +45,8 @@ async function getBookmarks(): Promise<Bookmark[]> {
   const out: Bookmark[] = [];
   const walk = (nodes: chrome.bookmarks.BookmarkTreeNode[]) => {
     for (const n of nodes) {
-      if (n.url && !isOwnPage(n.url)) out.push({ title: n.title, url: n.url, added: n.dateAdded ?? 0, t: n.title.toLowerCase(), d: displayUrl(n.url).toLowerCase() });
+      // Bookmarklets can't be opened by the browser's tab API: Enter on one would do nothing.
+      if (n.url && !isOwnPage(n.url) && !BOOKMARKLET.test(n.url)) out.push({ title: n.title, url: n.url, added: n.dateAdded ?? 0, t: n.title.toLowerCase(), d: displayUrl(n.url).toLowerCase() });
       if (n.children) walk(n.children);
     }
   };
@@ -227,7 +230,7 @@ async function rank(text: string, settings: Settings, from: From, withTabs = tru
   const byUrl = new Map<string, Candidate>();
   /** `t`/`d` are the lowercased title and display URL. */
   const add = (url: string, t: string, d: string, weight: number, make: () => Result, opts: { bonus?: number; promotable?: 'title' | 'url' | false } = {}) => {
-    const s = Math.max(score(q, t), score(q, d) * 0.95);
+    const s = scoreEither(q, t, d);
     if (!s) return;
     const total = s * weight + (opts.bonus ?? 0);
     const promotable = opts.promotable ?? 'title';

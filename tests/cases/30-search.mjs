@@ -439,3 +439,34 @@ req('R325', "Another browser's scheme for its pages, such as `helium://flags` or
   await t.waitFor(async () => (await flagsTabs()) === 1, { what: 'chrome://flags opened' });
   t.ok(true, 'Enter opened chrome://flags');
 });
+
+req('R326', 'Each typed word may match either the title or the URL, so `acmecorp billing` finds a page titled "Billing" at acmecorp.example.test.', async (t) => {
+  await bookmark(t, 'Billing Zebra', 'https://acmecorp.example.test/settings');
+  const v = await t.palettePage();
+  // The word in the URL and the word in the title, in either order.
+  t.includes(titlesOf(await ask(v, 'acmecorp billing')), 'Billing Zebra');
+  t.includes(titlesOf(await ask(v, 'billing acmecorp')), 'Billing Zebra');
+  // Every word must still match somewhere.
+  t.excludes(titlesOf(await ask(v, 'acmecorp invoices')), 'Billing Zebra');
+});
+
+req('R327', 'Bookmarklets (`javascript:` bookmarks) never appear in results.', async (t) => {
+  await bookmark(t, 'Bklet Normal', 'https://bklet.example.test/');
+  await bookmark(t, 'Bklet Script', 'javascript:void(0)//bklet');
+  const v = await t.palettePage();
+  const rows = await ask(v, 'bklet');
+  // Control: an ordinary bookmark with the same word is listed.
+  t.includes(titlesOf(rows), 'Bklet Normal');
+  t.excludes(titlesOf(rows), 'Bklet Script');
+});
+
+req('R328', 'With a Search URL that has no `%s`, Enter on a search row opens that URL with the encoded query added at the end.', async (t) => {
+  const expected = t.server.url('/p/Result?q=a%20b%26c');
+  await t.settings({ searchUrl: t.server.url('/p/Result?q=') });
+  const v = await t.palettePage();
+  const rows = await ask(v, 'a b&c', (r) => r.title === 'a b&c');
+  t.equal(rows[0].title, 'a b&c');
+  await v.press('Enter');
+  await t.waitFor(() => v.page.url() === expected, { what: `navigation to ${expected}` });
+  t.equal(v.page.url(), expected);
+});
