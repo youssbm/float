@@ -21,6 +21,24 @@ export function score(q: string, t: string): number {
   return n ? sum / n : 0;
 }
 
+/**
+ * Like `score` for text in two parts (a title and a URL, both lowercase), where each word
+ * may match either part: `acme billing` finds the page titled "Billing" at acme.com. The URL
+ * counts a little less, as a lone URL match does.
+ */
+export function scoreEither(q: string, title: string, url: string): number {
+  let sum = 0;
+  let n = 0;
+  for (const tok of q.split(' ')) {
+    if (!tok) continue;
+    const s = Math.max(tokenScore(tok, title), tokenScore(tok, url) * 0.95);
+    if (!s) return 0;
+    sum += s;
+    n++;
+  }
+  return n ? sum / n : 0;
+}
+
 function tokenScore(q: string, t: string): number {
   // Shorter targets win ties.
   const fit = 1 - Math.min(t.length, 200) / 2000;

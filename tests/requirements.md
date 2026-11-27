@@ -75,6 +75,9 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R323 | An unloaded or discarded tab at a well-known site, with no title of its own or from history or bookmarks, is titled with the site's name, such as Gmail for mail.google.com. | auto |
 | R324 | A history page titled only with its site's name, such as `Example` or `(3) Example` on example.test, at a URL other than the homepage, is listed after the homepage and pages with real titles, even when visited more often. | auto |
 | R325 | Another browser's scheme for its pages, such as `helium://flags` or `brave://fl`, is read as `chrome://`: it lists that browser page above the search row, and Enter opens it. | auto |
+| R326 | Each typed word may match either the title or the URL, so `acmecorp billing` finds a page titled "Billing" at acmecorp.example.test. | auto |
+| R327 | Bookmarklets (`javascript:` bookmarks) never appear in results. | auto |
+| R328 | With a Search URL that has no `%s`, Enter on a search row opens that URL with the encoded query added at the end. | auto |
 
 ## Bangs (R4xx)
 
@@ -131,6 +134,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R708 | A setting changed in options mode is saved to `chrome.storage.sync` and shows its new value after the palette is closed and reopened. | auto |
 | R709 | The Startup page row opens the browser's on-startup settings in a new tab. | auto |
 | R710 | The Startup page row copies Float's address to the clipboard first. | manual |
+| R711 | Changing one setting stores only that setting in `chrome.storage.sync`; settings never changed stay unstored. | auto |
 
 ## Appearance (R8xx)
 

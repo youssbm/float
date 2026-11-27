@@ -147,9 +147,12 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
 let saving: Promise<unknown> = Promise.resolve();
 
 async function set(key: string, step?: number, value?: string): Promise<boolean> {
-  const next = applySetting(await getSettings(), key, step, value);
+  const current = await getSettings();
+  const next = applySetting(current, key, step, value);
+  // Only what changed is stored, so settings never touched keep following the defaults.
+  const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(current[k as keyof Settings])));
   // Cached only once saved: sync storage writes can fail (quotas).
-  await saveSettings(next);
+  if (Object.keys(changed).length) await saveSettings(changed);
   settings = Promise.resolve(next);
   return true;
 }
@@ -196,7 +199,9 @@ async function go(result: Result, current: number | undefined, windowId: number 
       await chrome.search.query(current != null ? { text: result.url, tabId: current } : { text: result.url, disposition: 'NEW_TAB' });
       return;
     }
-    return navigate(searchUrl.replace('%s', encodeURIComponent(result.url)), current, windowId);
+    // Without a %s the query is appended, so `https://kagi.com/search?q=` works as typed.
+    const query = encodeURIComponent(result.url);
+    return navigate(searchUrl.includes('%s') ? searchUrl.replaceAll('%s', query) : searchUrl + query, current, windowId);
   }
   return navigate(result.url, current, windowId);
 }

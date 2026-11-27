@@ -211,3 +211,15 @@ req('R709', 'The Startup page row opens the browser\'s on-startup settings in a 
   await v.press('Enter');
   await t.waitFor(async () => (await tabsAt(t, url)) === 1, { what: 'startup settings tab' });
 });
+
+req('R711', 'Changing one setting stores only that setting in `chrome.storage.sync`; settings never changed stay unstored.', async (t) => {
+  const keys = () => t.evalSw(async () => Object.keys(await chrome.storage.sync.get(null)).sort());
+  const v = await optionsPage(t);
+  t.equal(await value(v, 'Bangs'), 'On');
+  // Control: toggling does store the setting.
+  await selectRow(v, 'Bangs');
+  await v.press('Enter');
+  await waitValue(v, 'Bangs', 'Off');
+  await t.waitFor(async () => (await stored(t, 'bangs')) === false, { what: 'bangs stored' });
+  t.equal((await keys()).join(), 'bangs', 'only the changed setting is stored');
+});

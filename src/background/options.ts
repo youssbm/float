@@ -149,7 +149,7 @@ export async function optionRows(text: string, s: Settings, menu?: string): Prom
       key: 'searchUrl',
       control: 'text',
       value: s.searchUrl ? hostOf(s.searchUrl) : 'Browser default',
-      help: "Where web searches go. Use %s for the query. Leave empty for the browser's default search engine.",
+      help: "Where web searches go. Use %s for the query; without it the query is added at the end. Leave empty for the browser's default search engine.",
       edit: { key: 'searchUrl', label: 'Search URL', raw: s.searchUrl, placeholder: 'https://kagi.com/search?q=%s' },
     }),
     row('Search sources', 'tabs pinned history bookmarks browser pages results show hide', {

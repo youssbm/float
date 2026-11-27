@@ -37,7 +37,7 @@ npm ci
 npm run build
 ```
 
-Then load the `dist/` folder as in step 4 above.
+Then load the `dist/` folder as in step 3 above.
 
 ---
 #### Configuration
