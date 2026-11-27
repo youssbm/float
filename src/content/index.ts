@@ -77,8 +77,20 @@ const onMessage = (msg: Message, _sender: chrome.runtime.MessageSender, sendResp
 };
 chrome.runtime.onMessage.addListener(onMessage);
 
-// Zooming while open resizes the viewport.
-addEventListener('resize', () => open && unzoom(host!, screenDpr));
+// Zooming while open resizes the viewport, and so does moving the window to a display with
+// another scale. Both change devicePixelRatio: a zoom is undone at once, then the browser's
+// zoom (which a move doesn't change) corrects it if it was a move.
+addEventListener('resize', () => {
+  if (!open) return;
+  unzoom(host!, screenDpr);
+  try {
+    void chrome.runtime.sendMessage<Message, number>({ type: 'zoom' }).then((zoom) => {
+      if (open && zoom) unzoom(host!, (screenDpr = devicePixelRatio / zoom));
+    }, () => {});
+  } catch {
+    // Extension context invalidated.
+  }
+});
 
 onSettingsChanged(() => void loadSettings().then((s) => host && applyAppearance(host, s)));
 

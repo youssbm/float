@@ -5,8 +5,8 @@ import { createHost, unzoom } from '../ui/host';
 import { Palette } from '../ui/palette';
 import { showWelcome } from './welcome';
 
-/** localStorage key for `devicePixelRatio` at 100% zoom. */
-const SCREEN_DPR = 'float-screen-dpr';
+/** localStorage key for the tab's browser zoom factor. */
+const ZOOM = 'float-zoom';
 
 /** The browser's own new tab page; `chrome://newtab` loads this one. */
 const BROWSER_NEW_TAB = 'chrome://new-tab-page/';
@@ -80,10 +80,23 @@ function mount(): void {
   });
   document.body.append(host);
 
-  // Cached so the first frame is the right size; corrected by the tab's zoom below.
-  let screenDpr = Number(localStorage.getItem(SCREEN_DPR)) || devicePixelRatio;
+  // The zoom is cached (not the display's scale, which differs per display) so the first
+  // frame is the right size; corrected by the tab's zoom below.
+  let screenDpr = devicePixelRatio / (Number(localStorage.getItem(ZOOM)) || 1);
   unzoom(host, screenDpr);
-  addEventListener('resize', () => unzoom(host, screenDpr));
+  let tabId: number | undefined;
+  /** Zooming and moving the window to a display with another scale both change devicePixelRatio; only the tab's zoom tells them apart. */
+  async function syncZoom(): Promise<void> {
+    if (tabId == null) return;
+    const zoom = await chrome.tabs.getZoom(tabId);
+    screenDpr = devicePixelRatio / zoom;
+    localStorage.setItem(ZOOM, String(zoom));
+    unzoom(host, screenDpr);
+  }
+  addEventListener('resize', () => {
+    unzoom(host, screenDpr);
+    void syncZoom().catch(() => {});
+  });
 
   function apply(s: Settings): void {
     applyAppearance(host, s);
@@ -113,13 +126,9 @@ function mount(): void {
   }
 
   // The shortcut pressed while this page is active refocuses it instead of opening another tab.
-  let tabId: number | undefined;
-  void chrome.tabs.getCurrent().then(async (t) => {
+  void chrome.tabs.getCurrent().then((t) => {
     tabId = t?.id;
-    if (tabId == null) return;
-    screenDpr = devicePixelRatio / (await chrome.tabs.getZoom(tabId));
-    localStorage.setItem(SCREEN_DPR, String(screenDpr));
-    unzoom(host, screenDpr);
+    return syncZoom();
   });
   chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
     if (msg.type !== 'focus' || msg.tabId !== tabId) return;

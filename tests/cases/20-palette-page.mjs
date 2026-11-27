@@ -215,3 +215,21 @@ req('R209', 'Installing Float opens `options.html?welcome`, which shows the welc
   }));
   t.ok(box <= panel, `welcome box (bottom ${box}) is above the palette (top ${panel})`);
 });
+
+req('R211', 'Moving the browser to a display with another scale keeps the palette page the same size.', async (t) => {
+  const view = await t.palettePage('fallback');
+  const factor = () => view.page.evaluate(() => Number(document.querySelector('float-root').style.getPropertyValue('--float-zoom')));
+  const scale = async (dpr, width) => {
+    const cdp = await view.page.createCDPSession();
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 700, deviceScaleFactor: dpr, mobile: false });
+  };
+  await scale(1, 900);
+  await t.waitFor(async () => (await factor()) === 1, { what: 'the page at 100% zoom' });
+
+  await view.page.evaluate(() => addEventListener('resize', () => (window.resized = true)));
+  await scale(2, 800);
+  await t.waitFor(() => view.page.evaluate(() => window.resized === true), { what: 'the page resized' });
+  t.equal(await view.page.evaluate(() => devicePixelRatio), 2, 'the display scale changed');
+  await t.waitFor(async () => (await factor()) === 1, { what: 'the page keeps its size' });
+  t.equal(await factor(), 1);
+});
