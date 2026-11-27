@@ -30,6 +30,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R116 | The overlay is the same size at any page zoom. | manual |
 | R117 | Favicons appear in overlay rows on pages that block extension URLs, such as YouTube. | manual |
 | R118 | The real browser keys (Ctrl-T and any bound scope or edit-URL shortcut) open the palette. | manual |
+| R119 | Moving the browser to a display with another scale while the overlay is open keeps the overlay the same size. | auto |
 
 ## Palette page and new tab (R2xx)
 
@@ -45,6 +46,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R208 | `options.html` opens straight into options mode. | auto |
 | R209 | Installing Float opens `options.html?welcome`, which shows the welcome box above the options palette. | auto |
 | R210 | The palette page fades in when its results arrive late, and is already visible when they arrive first. | manual |
+| R211 | Moving the browser to a display with another scale keeps the palette page the same size. | auto |
 
 ## Search (R3xx)
 

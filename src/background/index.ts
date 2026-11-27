@@ -133,6 +133,12 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
       .catch(() => sendResponse({ id: msg.id, results: [] } satisfies QueryResponse));
     return true;
   }
+  if (msg.type === 'zoom') {
+    // Unlike devicePixelRatio, the zoom doesn't change when the window moves to another display.
+    const id = sender.tab?.id;
+    (id == null ? Promise.resolve(1) : chrome.tabs.getZoom(id)).then(sendResponse, () => sendResponse(1));
+    return true;
+  }
   if (msg.type === 'close') {
     closePalettePage(sender.tab).then(sendResponse, () => sendResponse(false));
     return true;
