@@ -12,6 +12,8 @@ export interface Settings {
   searchUrl: string;
   /** Resolve `!bangs` (Helium's list) to the site's own search. */
   bangs: boolean;
+  /** Show Google's search suggestions below the results. This sends what's typed to Google. */
+  suggestions: boolean;
   /** What new tabs show; 'url' opens `newTabUrl`. */
   newTab: 'float' | 'browser' | 'url';
   newTabUrl: string;
@@ -31,7 +33,7 @@ export const sourceListed = (s: Settings, key: SourceKey): boolean => sourceOn(s
 /** localStorage key mirroring settings, so extension pages apply the theme before first paint. */
 export const SETTINGS_CACHE = 'float-settings';
 
-export const DEFAULTS: Settings = { fallbackUrl: '', searchUrl: '', bangs: true, newTab: 'float', newTabUrl: '', focusNewTab: true, theme: 'auto', colors: {}, sources: {} };
+export const DEFAULTS: Settings = { fallbackUrl: '', searchUrl: '', bangs: true, suggestions: true, newTab: 'float', newTabUrl: '', focusNewTab: true, theme: 'auto', colors: {}, sources: {} };
 
 export async function loadSettings(): Promise<Settings> {
   return (await chrome.storage.sync.get(DEFAULTS)) as Settings;

@@ -8,7 +8,7 @@
 A fast, minimal command palette for chromium-based browsers, inspired by Arc and Zen.
 
 Currently supports:
-- Web search
+- Web search, with Google search suggestions as you type
 - Search bookmarks, history, and open tabs
 - Helium-style bangs
 - Edit current URL
@@ -49,7 +49,7 @@ Float options live in the palette. Simply search for "Float options".
 ---
 #### Permissions
 
-Float makes no network requests and sends nothing anywhere. Web searches use your browser's search engine, or the search URL you set in Float's options.
+Float's only network request is for search suggestions: while you type text that isn't a URL, a bang, or a scope, it asks Google for suggestions (without cookies, never in incognito windows). Turn that off in Float options under "Search suggestions" and Float makes no network requests at all. Nothing else is sent anywhere. Web searches use your browser's search engine, or the search URL you set in Float's options.
 
 | Permission | Why |
 | --- | --- |

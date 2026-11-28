@@ -4,6 +4,7 @@ import { EDIT_URL, OPEN_PALETTE } from '../shared/shortcut';
 import { syncHistory } from './history';
 import { applySetting, optionRows } from './options';
 import { recent, search, searchOlder } from './search';
+import { suggest } from './suggest';
 import { isOwnPage, isWebUrl, toUrl } from './url';
 
 const PALETTE_URL = chrome.runtime.getURL('palette.html');
@@ -129,6 +130,13 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   if (msg.type === 'older') {
     getSettings()
       .then((s) => searchOlder(msg.text, msg.exclude, sender.tab, s))
+      .then((results) => sendResponse({ id: msg.id, results } satisfies QueryResponse))
+      .catch(() => sendResponse({ id: msg.id, results: [] } satisfies QueryResponse));
+    return true;
+  }
+  if (msg.type === 'suggest') {
+    getSettings()
+      .then((s) => suggest(msg.text, s, sender.tab))
       .then((results) => sendResponse({ id: msg.id, results } satisfies QueryResponse))
       .catch(() => sendResponse({ id: msg.id, results: [] } satisfies QueryResponse));
     return true;
