@@ -22,6 +22,7 @@ Vanilla TypeScript, bundled with esbuild, no runtime dependencies. Add libraries
 - `npm run typecheck`. Run it and the build after every change.
 - `npm test`: the requirement tests (see Testing). Run it before finishing any change.
 - `npm run icons` regenerates `src/icons/*.png` from `scripts/icons.mjs`.
+- `npm run screenshots` re-renders the README images in `docs/` from the real extension (build first; same browser as the tests; the suggestions in them are canned). Rerun it after any visible UI change.
 - `npm run bangs` refreshes `src/background/bangs.json` from Helium's list. Review the diff before committing; it ships as-is.
 - **Releases:** `npm version <patch|minor|major>` then `git push --follow-tags`. `.github/workflows/release.yml` builds the tag, attests it, and publishes the zip.
   - The version lives only in `package.json`; the build writes it into `dist/manifest.json`.
