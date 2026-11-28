@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/meta.test.mjs && node build.mjs && node tests/run.mjs",
     "icons": "node scripts/icons.mjs",
-    "bangs": "node scripts/bangs.mjs"
+    "bangs": "node scripts/bangs.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.300",
