@@ -6,9 +6,12 @@ import { CHROME_PAGES } from './chromePages';
 import { favicon } from './favicons';
 import { getHistory, peekHistory, type HistoryEntry } from './history';
 import { knownSiteName } from './siteNames';
+import { mayAskSuggestions } from './suggest';
 import { asChromeUrl, displayUrl, hostOf, isOwnPage, toUrl } from './url';
 
 const MAX_RESULTS = 8;
+/** Rows kept free below the results for search suggestions. */
+const SUGGESTION_SLOTS = 3;
 const OPTIONS_KEY = 'float:options';
 const OPTIONS_NAMES = ['float options', 'float settings', 'settings', 'preferences', 'options'];
 
@@ -287,8 +290,11 @@ async function rank(text: string, settings: Settings, from: From, withTabs = tru
     else add(h.url, h.t, h.d, 1, make, { bonus: frecency, promotable: 'url' });
   }
 
+  // Suggestions come later and are appended, so they get slots kept free. (A bang, a scope, and
+  // editing the page's URL are the palette's own modes, with none.)
+  const suggest = !scope && !bang && withTabs && mayAskSuggestions(text, settings, from);
   // The search or open row takes one slot, except in a scope.
-  const limit = scope ? MAX_RESULTS : MAX_RESULTS - 1;
+  const limit = (scope ? MAX_RESULTS : MAX_RESULTS - 1) - (suggest ? SUGGESTION_SLOTS : 0);
   const ranked = [...byUrl.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   const results = ranked.map((c) => c.result);
   // A bang is an explicit choice of action, so nothing outranks it.
@@ -296,5 +302,5 @@ async function rank(text: string, settings: Settings, from: From, withTabs = tru
   if (bang) results.unshift(bangRow(bang, text.trim()));
   else results.splice(ranked[0]?.promote ? 1 : 0, 0, actionRow(text.trim(), settings));
   // `more` asks for older history, which incognito (and turning history off) doesn't search.
-  return { results, more: showHistory && ranked.length < limit };
+  return { results, more: showHistory && ranked.length < limit, suggest };
 }

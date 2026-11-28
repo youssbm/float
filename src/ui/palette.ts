@@ -100,6 +100,8 @@ export class Palette {
   #shown = 0;
   /** Enter was pressed before the latest results arrived; holds its Shift state. */
   #pendingEnter: boolean | null = null;
+  /** The delay before asking for search suggestions. */
+  #suggestTimer: ReturnType<typeof setTimeout> | undefined;
   /** In options mode. */
   #options = false;
   /** The open submenu, if any. */
@@ -260,6 +262,7 @@ export class Palette {
     this.#input.value = '';
     this.#pendingEnter = null;
     this.#sent++;
+    clearTimeout(this.#suggestTimer);
     this.#replace = false;
     this.#editTab = undefined;
     this.#setBang(null);
@@ -415,6 +418,7 @@ export class Palette {
   /** `keep` holds the selection (same rows, fresh values); `select` picks a setting by key. */
   #query(text: string, keep = false, select?: string): void {
     const id = ++this.#sent;
+    clearTimeout(this.#suggestTimer);
     const msg: Message = this.#options
       ? { type: 'query', id, text, options: true, menu: this.#menu?.key }
       : { type: 'query', id, text: this.#bang ? `!${this.#bang.trigger} ${text}` : text, replace: this.#replace, scope: this.#scope ?? undefined };
@@ -432,8 +436,28 @@ export class Palette {
         const alt = this.#pendingEnter;
         this.#pendingEnter = null;
         this.#activate(0, alt);
-      } else if (res.more) this.#queryOlder(id, text);
+      } else {
+        if (res.more) this.#queryOlder(id, text);
+        if (res.suggest) this.#querySuggest(id, text);
+      }
     });
+  }
+
+  /**
+   * Appends web search suggestions below the shown results, so nothing already visible moves.
+   * Waits for a pause in typing first: each request sends the text to the suggestion service.
+   */
+  #querySuggest(id: number, text: string): void {
+    this.#suggestTimer = setTimeout(() => {
+      void send<QueryResponse>({ type: 'suggest', id, text }).then((res) => {
+        if (!res?.results.length || id !== this.#sent) return;
+        const shown = new Set(this.#results.map((r) => r.title.toLowerCase()));
+        const added = res.results.filter((r) => !shown.has(r.title.toLowerCase())).slice(0, MAX_ROWS - this.#results.length);
+        if (!added.length) return;
+        this.#results = this.#results.concat(added);
+        this.#render();
+      });
+    }, 150);
   }
 
   #show(id: number, results: Result[], keep = false): void {

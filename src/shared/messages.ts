@@ -65,6 +65,7 @@ export type Message =
   // `replace` (editing the page's URL) leaves out open tabs
   | { type: 'query'; id: number; text: string; options?: boolean; menu?: string; replace?: boolean; scope?: ScopeKey }
   | { type: 'older'; id: number; text: string; exclude: string[] } // palette -> SW, answered with QueryResponse
+  | { type: 'suggest'; id: number; text: string } // palette -> SW, answered with QueryResponse (web search suggestions, appended below the shown rows)
   | { type: 'open'; result: Result; where: Where; tabId?: number } // palette -> SW; `tabId`: the tab the fallback page edits
   | { type: 'set'; key: string; step?: number; value?: string } // palette -> SW, answered once saved
   | { type: 'close' } // palette page -> SW, answered with whether the tab was closed
@@ -80,6 +81,8 @@ export interface QueryResponse {
   results: Result[];
   /** Few matches: worth asking for history older than the index (an `older` message). */
   more?: boolean;
+  /** Worth asking for search suggestions (a `suggest` message) for this text. */
+  suggest?: boolean;
   /** The query starts with this bang: the palette shows it as a chip once a space follows. */
   bang?: Bang;
 }

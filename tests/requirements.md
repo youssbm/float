@@ -80,6 +80,9 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R326 | Each typed word may match either the title or the URL, so `acmecorp billing` finds a page titled "Billing" at acmecorp.example.test. | auto |
 | R327 | Bookmarklets (`javascript:` bookmarks) never appear in results. | auto |
 | R328 | With a Search URL that has no `%s`, Enter on a search row opens that URL with the encoded query added at the end. | auto |
+| R329 | With Search suggestions on, typing text that is not a URL or bang adds Google's suggestions as search rows below the rows already shown, which never move; Enter on one searches for it. | auto |
+| R330 | No suggestions are requested for a URL, a bang or a scope, or when Search suggestions is off. | auto |
+| R331 | Suggestions are never requested from incognito windows. | manual |
 
 ## Bangs (R4xx)
 
@@ -136,6 +139,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R708 | A setting changed in options mode is saved to `chrome.storage.sync` and shows its new value after the palette is closed and reopened. | auto |
 | R709 | The Startup page row opens the browser's on-startup settings in a new tab. | auto |
 | R710 | The Startup page row copies Float's address to the clipboard first. | manual |
+| R712 | Search suggestions is a toggle, On by default. | auto |
 | R711 | Changing one setting stores only that setting in `chrome.storage.sync`; settings never changed stay unstored. | auto |
 
 ## Appearance (R8xx)

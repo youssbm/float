@@ -62,6 +62,8 @@ req('R501', 'Typing "search tabs", "search bookmarks" or "search history" offers
 
 req('R502', 'In a scope, a chip names the source, the placeholder reads `Search <source>...`, and only that source\'s items are listed: no search or open row, browser pages, Float options or Search rows.', async (t) => {
   await seedSources(t);
+  // Suggestions keep three rows free (R329), which would push rows out of the unscoped controls below.
+  await t.settings({ suggestions: false });
   const items = { tabs: 'settings-search-tab', bookmarks: 'settings-search-bookmark', history: 'settings-search-history' };
 
   // Control: unscoped, the same texts do list a search row, browser pages, Float options and Search rows.

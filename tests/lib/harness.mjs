@@ -47,6 +47,12 @@ function startServer() {
     };
     const [, kind, arg = ''] = url.pathname.split('/');
     if (kind === 'p') return html(`<title>${decodeURIComponent(arg)}</title>`);
+    // Search suggestions (see SUGGEST_URL_KEY): text starting with `zqs` gets three, anything else none.
+    if (kind === 'suggest') {
+      const q = url.searchParams.get('q') ?? '';
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify([q, q.startsWith('zqs') ? [`${q} alpha`, `${q} beta`, `${q} gamma`] : []]));
+    }
     if (kind === 'untitled' || url.pathname === '/') return html('');
     if (kind === 'keys') return html('<title>Keys</title>', '<script>window.keys=[];addEventListener("keydown",e=>keys.push(e.key),true);addEventListener("keypress",e=>keys.push(e.key),true)</script><input id=i>');
     if (kind === 'csp') {
@@ -100,6 +106,8 @@ export class Env {
 
   async #ready() {
     const w = await this.worker();
+    // Suggestions come from the local server, never the internet. Local storage survives resets.
+    await w.evaluate((u) => chrome.storage.local.set({ 'float:suggestUrl': u }), `http://127.0.0.1:${this.server.port}/suggest?q=`);
     // The bang list is written right after install.
     await waitFor(() => w.evaluate(async () => !!(await chrome.storage.local.get('bangs:version'))['bangs:version']), { timeout: 20000, what: 'bangs install' });
     const welcome = await waitFor(() => this.browser.pages().then((ps) => ps.find((p) => p.url().endsWith('options.html?welcome'))), { timeout: 10000, what: 'welcome tab' }).catch(() => null);

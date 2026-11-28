@@ -223,3 +223,12 @@ req('R711', 'Changing one setting stores only that setting in `chrome.storage.sy
   await t.waitFor(async () => (await stored(t, 'bangs')) === false, { what: 'bangs stored' });
   t.equal((await keys()).join(), 'bangs', 'only the changed setting is stored');
 });
+
+req('R712', 'Search suggestions is a toggle, On by default.', async (t) => {
+  const v = await optionsPage(t);
+  t.equal(await value(v, 'Search suggestions'), 'On');
+  await selectRow(v, 'Search suggestions');
+  await v.press('Enter');
+  await waitValue(v, 'Search suggestions', 'Off');
+  t.equal(await stored(t, 'suggestions'), false, 'saved to sync storage');
+});

@@ -147,6 +147,8 @@ req('R323', "An unloaded or discarded tab at a well-known site, with no title of
 });
 
 req("R324", "A history page titled only with its site's name, such as `Example` or `(3) Example` on example.test, at a URL other than the homepage, is listed after the homepage and pages with real titles, even when visited more often.", async (t) => {
+  // Suggestions keep three rows free (R329), and this lists six.
+  await t.settings({ suggestions: false });
   const page = (path, host) => t.server.url(path, host);
   await visit(t, page('/p/Guide'), 'Example guide');
   await visit(t, page('/'), 'Example');
@@ -239,6 +241,8 @@ req('R307', 'A long title or URL is cut with an ellipsis, the URL first, and nei
 });
 
 req('R308', 'No more than 8 rows are shown, including the search or open row.', async (t) => {
+  // Suggestions keep three rows free (R329), so only without them can local results fill all 8.
+  await t.settings({ suggestions: false });
   for (let i = 1; i <= 12; i++) await bookmark(t, `Item ${i}`, `https://bm${i}.example.test/`);
   const v = await t.palettePage();
   const rows = await ask(v, 'item');
@@ -469,4 +473,63 @@ req('R328', 'With a Search URL that has no `%s`, Enter on a search row opens tha
   await v.press('Enter');
   await t.waitFor(() => v.page.url() === expected, { what: `navigation to ${expected}` });
   t.equal(v.page.url(), expected);
+});
+
+const suggestRequests = (t) => t.server.requests.filter((p) => p === '/suggest').length;
+/** Lets the palette's pause before asking for suggestions pass: there is no event for "nothing was asked". */
+const settle = (v) => v.page.evaluate(() => new Promise((r) => setTimeout(r, 700)));
+
+req('R329', "With Search suggestions on, typing text that is not a URL or bang adds Google's suggestions as search rows below the rows already shown, which never move; Enter on one searches for it.", async (t) => {
+  await t.settings({ searchUrl: t.server.url('/p/Result?q=%s') });
+  await bookmark(t, 'Zqsfoo Mark', 'https://zqsfoo.example.test/');
+  const v = await t.palettePage();
+  const first = await ask(v, 'zqsfoo', (r) => r.title === 'zqsfoo' && r.sub.startsWith('Search'));
+  const shown = first.map((r) => r.title);
+  const rows = await v.waitRows((r) => r.some((x) => x.title === 'zqsfoo alpha'), 'suggestions');
+  // They are appended: the rows shown before keep their places.
+  t.equal(rows.slice(0, shown.length).map((r) => r.title).join('|'), shown.join('|'));
+  t.includes(rows.map((r) => r.title), 'zqsfoo beta');
+  t.includes(rows.map((r) => r.title), 'zqsfoo gamma');
+  t.equal(rows.find((r) => r.title === 'zqsfoo alpha').sub, '', 'a suggestion shows only its text');
+  t.ok(rows.length <= 8, 'no more than 8 rows');
+
+  // Enter on a suggestion searches for it.
+  const at = rows.findIndex((r) => r.title === 'zqsfoo alpha');
+  await v.press(...Array(at).fill('ArrowDown'));
+  await v.press('Enter');
+  const expected = t.server.url('/p/Result?q=zqsfoo%20alpha');
+  await new Promise((r) => setTimeout(r, 1500));
+  await t.waitFor(() => v.page.url() === expected, { what: `navigation to ${expected}` });
+  t.equal(v.page.url(), expected);
+});
+
+req('R330', 'No suggestions are requested for a URL, a bang or a scope, or when Search suggestions is off.', async (t) => {
+  const v = await t.palettePage();
+  // Control: plain text asks.
+  await ask(v, 'zqscontrol');
+  await t.waitFor(() => suggestRequests(t) > 0, { what: 'a suggestion request' });
+  const quiet = async (what, before = suggestRequests(t)) => {
+    await settle(v);
+    t.equal(suggestRequests(t), before, `${what}: nothing requested`);
+  };
+
+  const url = suggestRequests(t);
+  await ask(v, 'zqs.example.test', (r) => r.sub === 'Open');
+  await quiet('a URL', url);
+
+  const bang = suggestRequests(t);
+  await ask(v, 'zqsbang !g', (r) => r.sub === 'Search Google');
+  await quiet('a trailing bang', bang);
+
+  const scope = suggestRequests(t);
+  const scoped = await t.palettePage('fallback&scope=history');
+  await scoped.type('zqsscoped');
+  await scoped.waitRows(() => true, 'scope rows');
+  await quiet('a scope', scope);
+
+  await t.settings({ suggestions: false });
+  const off = await t.palettePage();
+  const before = suggestRequests(t);
+  await ask(off, 'zqsoff');
+  await quiet('Search suggestions off', before);
 });

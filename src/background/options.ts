@@ -152,6 +152,12 @@ export async function optionRows(text: string, s: Settings, menu?: string): Prom
       help: "Where web searches go. Use %s for the query; without it the query is added at the end. Leave empty for the browser's default search engine.",
       edit: { key: 'searchUrl', label: 'Search URL', raw: s.searchUrl, placeholder: 'https://kagi.com/search?q=%s' },
     }),
+    row('Search suggestions', 'autocomplete google complete web privacy', {
+      key: 'suggestions',
+      control: 'toggle',
+      value: s.suggestions ? 'On' : 'Off',
+      help: "Shows Google's search suggestions below the results as you type. This sends what you type to Google (without cookies), never in incognito and never for URLs, bangs, or scopes.",
+    }),
     row('Search sources', 'tabs pinned history bookmarks browser pages results show hide', {
       key: 'sources',
       control: 'menu',
@@ -187,6 +193,7 @@ export function applySetting(s: Settings, key: string, by = 1, value = ''): Sett
   else if (key === 'newTab') next.newTab = step(NEW_TABS, s.newTab, by);
   else if (key === 'focusNewTab') next.focusNewTab = !s.focusNewTab;
   else if (key === 'bangs') next.bangs = !s.bangs;
+  else if (key === 'suggestions') next.suggestions = !s.suggestions;
   else if (key === 'newTabUrl' || key === 'searchUrl' || key === 'fallbackUrl') next[key] = value.trim();
   else if (key.startsWith('sources.')) {
     const source = key.slice(8) as SourceKey;
