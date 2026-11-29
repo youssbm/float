@@ -533,3 +533,78 @@ req('R330', 'No suggestions are requested for a URL, a bang or a scope, or when 
   await ask(off, 'zqsoff');
   await quiet('Search suggestions off', before);
 });
+
+req('R332', 'Ctrl+Enter on a single typed word opens `https://www.<word>.com` in a new tab (Shift: this tab), like the address bar; text with spaces, a URL, or typed in a bang or scope is not changed.', async (t) => {
+  const { page, tabId } = await t.open(t.server.url('/p/Home'));
+  const ov = await t.overlay(page);
+  // What the browser is asked to open is recorded instead, so nothing reaches the internet.
+  const record = () => t.evalSw(() => {
+    globalThis.floatOpened = [];
+    globalThis.floatReal ??= { create: chrome.tabs.create, update: chrome.tabs.update, query: chrome.search.query };
+    chrome.tabs.create = async (o) => (floatOpened.push(['new', o.url]), {});
+    chrome.tabs.update = async (id, o) => (o?.url && floatOpened.push(['current', o.url]), {});
+    chrome.search.query = async (o) => (floatOpened.push(['search', o.text]), undefined);
+  });
+  const opened = () => t.evalSw(() => globalThis.floatOpened);
+  const ctrlEnter = async (text, { shift = false } = {}) => {
+    await t.command('open-palette', tabId);
+    await t.waitFor(() => ov.isOpen(), { what: 'overlay open' });
+    await ov.waitRows((r) => r.length > 0);
+    await ov.type(text);
+    await ov.waitRows((r) => r.some((x) => x.title === text || x.title.includes(text)), 'rows for the text');
+    const k = ov.page.keyboard;
+    await k.down('Control');
+    if (shift) await k.down('Shift');
+    await k.press('Enter');
+    if (shift) await k.up('Shift');
+    await k.up('Control');
+    await t.waitFor(async () => !(await ov.isOpen()), { what: 'overlay closed' });
+  };
+
+  try {
+    await record();
+    await ctrlEnter('zqword');
+    t.deepEqual(await opened(), [['new', 'https://www.zqword.com']]);
+    await record();
+    await ctrlEnter('zqword', { shift: true });
+    t.deepEqual(await opened(), [['current', 'https://www.zqword.com']]);
+
+    // Not a single word: it opens what Enter would have.
+    await record();
+    await ctrlEnter('zq two words');
+    t.deepEqual(await opened(), [['search', 'zq two words']], 'text with spaces is searched');
+    await record();
+    await ctrlEnter('zqsite.org');
+    t.deepEqual(await opened(), [['new', 'https://zqsite.org']], 'a URL is opened as it is');
+    // In a bang's chip, the site's own search opens; in a scope, the word is only a filter.
+    await record();
+    await t.command('open-palette', tabId);
+    await t.waitFor(() => ov.isOpen(), { what: 'overlay open' });
+    await ov.type('!yt zqword');
+    await t.waitFor(async () => (await ov.chip()) !== null, { what: 'bang chip' });
+    await ov.waitRows((r) => r.length > 0);
+    await ov.page.keyboard.down('Control');
+    await ov.page.keyboard.press('Enter');
+    await ov.page.keyboard.up('Control');
+    await t.waitFor(async () => !(await ov.isOpen()), { what: 'overlay closed' });
+    const bang = await opened();
+    t.equal(bang.length, 1);
+    t.ok(bang[0][1].includes('youtube.com') && !bang[0][1].includes('www.zqword.com'), `a bang searches its site (${bang[0][1]})`);
+
+    await record();
+    await t.command('search-tabs', tabId);
+    await t.waitFor(() => ov.isOpen(), { what: 'overlay open' });
+    await ov.type('zqword');
+    await ov.page.keyboard.down('Control');
+    await ov.page.keyboard.press('Enter');
+    await ov.page.keyboard.up('Control');
+    await ov.page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    t.deepEqual(await opened(), [], 'a scope opens nothing for a word that matches no tab');
+    await ov.press('Escape');
+  } finally {
+    await t.evalSw(() => {
+      const r = globalThis.floatReal;
+      if (r) Object.assign(chrome.tabs, { create: r.create, update: r.update }), (chrome.search.query = r.query);
+    });
+  }
+});
