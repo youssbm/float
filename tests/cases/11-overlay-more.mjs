@@ -253,6 +253,64 @@ req('R111', 'The arrow keys, Tab, Ctrl+N/J and Ctrl+P/K move the selection and w
   await closed(t, ov);
 });
 
+req('R120', 'Clicking a row presses it in at once and keeps the overlay open, the row shown working, until the browser has opened it (at most 0.6 s); then the overlay closes.', async (t) => {
+  const target = await t.open(t.server.url('/p/Target'));
+  const origin = await t.open(t.server.url('/p/Home'));
+  const ov = await openOverlay(t, origin.page, origin.tabId);
+  const rowAt = async () => {
+    const i = (await ov.titles()).indexOf('Target');
+    return ov.eval((root, n) => {
+      const r = root.querySelectorAll('.row')[n].getBoundingClientRect();
+      return { n, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }, i);
+  };
+  const rowState = (n) => ov.eval((root, k) => {
+    const row = root.querySelectorAll('.row')[k];
+    return { transform: getComputedStyle(row).transform, go: row.classList.contains('go'), leaving: root.querySelector('.panel').classList.contains('leaving') };
+  }, n);
+  // The worker takes `ms` to switch tabs, like a slow new tab would.
+  const slow = (ms) => t.evalSw((d) => {
+    globalThis.realUpdate ??= chrome.tabs.update;
+    chrome.tabs.update = (...a) => new Promise((r) => setTimeout(r, d)).then(() => globalThis.realUpdate.apply(chrome.tabs, a));
+  }, ms);
+  const active = async () => (await tabs(t)).find((x) => x.id === target.tabId)?.active;
+
+  try {
+    await slow(350);
+    const at = await rowAt();
+    t.equal((await rowState(at.n)).go, false, 'not working before the click');
+    await origin.page.mouse.move(at.x, at.y);
+    await origin.page.mouse.down();
+    await t.waitFor(async () => (await rowState(at.n)).transform !== 'none', { what: 'row pressed in' });
+    await origin.page.mouse.up();
+    const state = await rowState(at.n);
+    t.ok(state.go && state.leaving, 'the clicked row shows working, the others step back');
+    t.ok(await ov.isOpen(), 'still open while the browser has not acted');
+    t.equal(await active(), false, 'the tab has not switched yet');
+    await t.waitFor(active, { what: 'tab switched' });
+    await closed(t, ov);
+
+    // A very slow browser doesn't keep it up for more than 0.6 s.
+    await t.evalSw((id) => chrome.tabs.update(id, { active: true }), origin.tabId);
+    await t.command('open-palette', origin.tabId);
+    await t.waitFor(() => ov.isOpen());
+    await ov.waitRows((r) => r.length > 0);
+    await slow(1500);
+    const again = await rowAt();
+    const start = Date.now();
+    await origin.page.mouse.click(again.x, again.y);
+    await closed(t, ov);
+    const took = Date.now() - start;
+    t.ok(took >= 400 && took < 1200, `closed after the cap, not after the browser (${took} ms)`);
+    t.equal(await active(), false, 'the browser was still working');
+    await t.waitFor(active, { what: 'slow tab switch finished' });
+  } finally {
+    await t.evalSw(() => {
+      if (globalThis.realUpdate) chrome.tabs.update = globalThis.realUpdate;
+    });
+  }
+});
+
 req('R112', 'Enter pressed right after typing acts on the results for the full typed text, not on rows shown earlier.', async (t) => {
   const early = t.server.url('/p/Early', 'a.example.test');
   const full = t.server.url('/p/Full', 'b.example.test');

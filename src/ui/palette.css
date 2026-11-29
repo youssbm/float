@@ -166,6 +166,35 @@
 .row.selected {
   background: var(--c-selected);
 }
+/* Feedback for a click: the row presses in at once, then shimmers while the browser opens it
+   (a new tab can take a moment), and the other rows step back. */
+.row {
+  transition: transform 90ms ease-out, opacity 140ms ease-out;
+}
+.row:active:not(.disabled),
+.row.go {
+  transform: scale(0.985);
+}
+.row.go {
+  background: linear-gradient(100deg, var(--c-selected) 30%, color-mix(in srgb, var(--c-accent) 22%, transparent) 50%, var(--c-selected) 70%) 0 0 / 250% 100%;
+  animation: go 800ms linear infinite;
+}
+.panel.leaving .row:not(.go) {
+  opacity: 0.4;
+}
+@keyframes go {
+  to {
+    background-position-x: -150%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row.go {
+    animation: none;
+  }
+  .row {
+    transition: none;
+  }
+}
 .row.disabled .text {
   color: var(--c-muted);
 }
