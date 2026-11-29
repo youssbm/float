@@ -84,6 +84,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R329 | With Search suggestions on, typing text that is not a URL or bang adds Google's suggestions as search rows below the rows already shown, which never move; Enter on one searches for it. | auto |
 | R330 | No suggestions are requested for a URL, a bang or a scope, or when Search suggestions is off. | auto |
 | R331 | Suggestions are never requested from incognito windows. | manual |
+| R332 | Ctrl+Enter on a single typed word opens `https://www.<word>.com` in a new tab (Shift: this tab), like the address bar; text with spaces, a URL, or typed in a bang or scope is not changed. | auto |
 
 ## Bangs (R4xx)
 

@@ -566,8 +566,10 @@ export class Palette {
     if (down) this.#move(1);
     else if (up) this.#move(-1);
     else if (k === 'Enter') {
-      // Results for what was typed haven't arrived yet: act once they do.
-      if (this.#shown !== this.#sent) this.#pendingEnter = e.shiftKey;
+      // Ctrl+Enter acts on the typed text itself, so it doesn't wait for results.
+      if (ctrl && this.#dotCom(e.shiftKey)) {
+        // Opened.
+      } else if (this.#shown !== this.#sent) this.#pendingEnter = e.shiftKey; // Results for what was typed haven't arrived yet: act once they do.
       else this.#activate(this.#selected, e.shiftKey);
     } else if (k === 'Escape') this.#escape();
     // Held keys don't repeat these: Backspace would leave the mode, and each step is a quota-limited write.
@@ -618,18 +620,32 @@ export class Palette {
       else this.#set(s.key, alt ? -1 : 1);
       return;
     }
+    this.#open(result, alt, click ? i : -1);
+  }
+
+  /** Ctrl+Enter on a single typed word opens www.<word>.com, like the address bar. False if it isn't one. */
+  #dotCom(alt: boolean): boolean {
+    const word = this.#input.value.trim();
+    if (this.#options || this.#bang || this.#scope || this.#leaving || !/^[\p{L}\p{N}-]+$/u.test(word)) return false;
+    const url = `https://www.${word}.com`;
+    this.#open({ kind: 'url', title: url, sub: 'Open', url }, alt, -1);
+    return true;
+  }
+
+  /** Opens a result. `row`: the row that was clicked, or -1. */
+  #open(result: Result, alt: boolean, row: number): void {
     const stayByDefault = this.#opts.page || this.#replace;
     // Setting links always open in a new tab.
-    const newTab = !!s || stayByDefault === alt;
+    const newTab = !!result.setting || stayByDefault === alt;
     const where: Where = newTab ? 'new' : 'current';
     const done = send({ type: 'open', result, where, tabId: this.#replace ? this.#editTab : undefined });
     if (this.#opts.page) return;
-    if (!click) return this.#opts.onClose(true);
+    if (row < 0) return this.#opts.onClose(true);
     // A click keeps the palette up, with the row working, until the browser has acted (at most
     // 600 ms), so a slow new tab doesn't look like nothing happened.
     this.#leaving = true;
     this.#panel.classList.add('leaving');
-    this.#rows[i].el.classList.add('go');
+    this.#rows[row].el.classList.add('go');
     void Promise.race([done, new Promise((r) => setTimeout(r, 600))]).then(() => this.#leaving && this.#opts.onClose(true));
   }
 }

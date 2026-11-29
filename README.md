@@ -77,6 +77,7 @@ Ctrl+T then opens Float instead of a blank tab. In others, Ctrl+T is reserved by
 | Open the palette | **Alt+T** (or Ctrl+T where the browser allows it). Press it again to close |
 | Switch to a tab | Type a few letters, then **Enter**. The list starts with your most recent tabs |
 | Open a page or search | **Enter** opens it in a **new tab**. **Shift+Enter** opens it in the **current tab** |
+| Open a word as a `.com` | Type a single word like `github`, then **Ctrl+Enter** opens `www.github.com`, as in the address bar (**Ctrl+Shift+Enter** in the current tab) |
 | Move the selection | **↑ ↓**, **Tab / Shift+Tab**, or **Ctrl+N / Ctrl+P** (**Ctrl+J / Ctrl+K**) |
 | Edit the current page's URL | **Alt+L**. The URL is selected; **Enter** changes this page instead of opening a tab |
 | Search with a bang | `!yt lofi beats` (a chip appears), or end with one: `rust !gh` |
