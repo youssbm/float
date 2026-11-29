@@ -152,8 +152,9 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'open') {
-    void open(msg.result, msg.where, sender, msg.tabId);
-    sendResponse(true);
+    // Answered once done: a click keeps the palette showing the row working until then.
+    open(msg.result, msg.where, sender, msg.tabId).then(() => sendResponse(true), () => sendResponse(false));
+    return true;
   }
   return false;
 });

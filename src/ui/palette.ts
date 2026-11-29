@@ -100,6 +100,8 @@ export class Palette {
   #shown = 0;
   /** Enter was pressed before the latest results arrived; holds its Shift state. */
   #pendingEnter: boolean | null = null;
+  /** A click opened a row; the palette stays up, showing it working, until the browser has acted. */
+  #leaving = false;
   /** The delay before asking for search suggestions. */
   #suggestTimer: ReturnType<typeof setTimeout> | undefined;
   /** In options mode. */
@@ -179,7 +181,7 @@ export class Palette {
           this.#finishEdit(false);
           this.#set(setting.key, e.shiftKey ? -1 : 1);
         }
-      } else this.#activate(i, e.shiftKey);
+      } else this.#activate(i, e.shiftKey, true);
     });
   }
 
@@ -263,6 +265,9 @@ export class Palette {
     this.#pendingEnter = null;
     this.#sent++;
     clearTimeout(this.#suggestTimer);
+    this.#leaving = false;
+    this.#panel.classList.remove('leaving');
+    this.#panel.querySelector('.go')?.classList.remove('go');
     this.#replace = false;
     this.#editTab = undefined;
     this.#setBang(null);
@@ -591,9 +596,9 @@ export class Palette {
   }
 
   /** `alt` (Shift) flips the default: new tab from the overlay, this tab from the palette page or when editing the URL. */
-  #activate(i: number, alt: boolean): void {
+  #activate(i: number, alt: boolean, click = false): void {
     const result = this.#results[i];
-    if (!result || result.kind === 'note') return;
+    if (!result || result.kind === 'note' || this.#leaving) return;
     if (result.kind === 'options') {
       this.#setMode(true);
       return this.#clear();
@@ -617,7 +622,14 @@ export class Palette {
     // Setting links always open in a new tab.
     const newTab = !!s || stayByDefault === alt;
     const where: Where = newTab ? 'new' : 'current';
-    void send({ type: 'open', result, where, tabId: this.#replace ? this.#editTab : undefined });
-    if (!this.#opts.page) this.#opts.onClose(true);
+    const done = send({ type: 'open', result, where, tabId: this.#replace ? this.#editTab : undefined });
+    if (this.#opts.page) return;
+    if (!click) return this.#opts.onClose(true);
+    // A click keeps the palette up, with the row working, until the browser has acted (at most
+    // 600 ms), so a slow new tab doesn't look like nothing happened.
+    this.#leaving = true;
+    this.#panel.classList.add('leaving');
+    this.#rows[i].el.classList.add('go');
+    void Promise.race([done, new Promise((r) => setTimeout(r, 600))]).then(() => this.#leaving && this.#opts.onClose(true));
   }
 }

@@ -31,6 +31,7 @@ One behavior per row, in the form the user would see it. Status is exactly `auto
 | R117 | Favicons appear in overlay rows on pages that block extension URLs, such as YouTube. | manual |
 | R118 | The real browser keys (Ctrl-T and any bound scope or edit-URL shortcut) open the palette. | manual |
 | R119 | Moving the browser to a display with another scale while the overlay is open keeps the overlay the same size. | auto |
+| R120 | Clicking a row presses it in at once and keeps the overlay open, the row shown working, until the browser has opened it (at most 0.6 s); then the overlay closes. | auto |
 
 ## Palette page and new tab (R2xx)
 
